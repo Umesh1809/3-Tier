@@ -21,7 +21,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: umesh1809/student-frontend:latest
+          image: umesh1809/3tier-frontend:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
