@@ -3,12 +3,12 @@ trigger:
 
 variables:
   dockerRegistryServiceConnection: 'MyDockerRegistry'
-  backendImage: 'yourusername/3tier-backend'
-  frontendImage: 'yourusername/3tier-frontend'
+  backendImage: 'umesh1809/3tier-backend'
+  frontendImage: 'umesh1809/3tier-frontend'
 
 stages:
 - stage: Build
-  displayName: Build and Push Tiers
+  displayName: Build
   jobs:
   - job: BuildImages
     pool:
@@ -16,7 +16,7 @@ stages:
     steps:
     # 1. Build & Push Backend
     - task: Docker@2
-      displayName: Build & Push Backend
+      displayName: Build & Push docker hub Backend
       inputs:
         command: buildAndPush
         repository: $(backendImage)
@@ -29,7 +29,7 @@ stages:
 
     # 2. Build & Push Frontend
     - task: Docker@2
-      displayName: Build & Push Frontend
+      displayName: Build & Push dockerhub Frontend
       inputs:
         command: buildAndPush
         repository: $(frontendImage)
@@ -39,19 +39,3 @@ stages:
         tags: |
           $(Build.BuildId)
           latest
-
-- stage: Deploy
-  displayName: Deploy to Local Kind Cluster
-  dependsOn: Build
-  jobs:
-  - job: DeployToKind
-    pool:
-      name: 'Default' # Your self-hosted PC agent
-    steps:
-    - script: |
-        kubectl apply -f k8s/
-        kubectl set image deployment/backend-deployment backend=$(backendImage):$(Build.BuildId)
-        kubectl set image deployment/frontend-deployment frontend=$(frontendImage):$(Build.BuildId)
-        kubectl rollout status deployment/backend-deployment
-        kubectl rollout status deployment/frontend-deployment
-      displayName: Apply Manifests and Update Images
