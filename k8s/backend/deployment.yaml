@@ -48,7 +48,7 @@ spec:
                   key: MYSQL_DATABASE
       containers:
         - name: backend
-          image: shammu191/student-backend:latest
+          image: umesh1809/student-backend:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
