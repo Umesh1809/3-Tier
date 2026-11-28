@@ -21,7 +21,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: shammu191/student-frontend:latest
+          image: umesh1809/student-frontend:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
