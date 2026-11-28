@@ -1,14 +1,15 @@
 trigger:
-- main
+- master # Change to 'main' if your repo's default branch is main
 
 variables:
   dockerRegistryServiceConnection: 'MyDockerRegistry'
   backendImage: 'umesh1809/3tier-backend'
   frontendImage: 'umesh1809/3tier-frontend'
+  namespace: 'student-demo'
 
 stages:
 - stage: Build
-  displayName: Build
+  displayName: 'Build and Push Images'
   jobs:
   - job: BuildImages
     pool:
@@ -16,7 +17,7 @@ stages:
     steps:
     # 1. Build & Push Backend
     - task: Docker@2
-      displayName: Build & Push docker hub Backend
+      displayName: 'Build & Push Docker Hub Backend'
       inputs:
         command: buildAndPush
         repository: $(backendImage)
@@ -29,7 +30,7 @@ stages:
 
     # 2. Build & Push Frontend
     - task: Docker@2
-      displayName: Build & Push dockerhub Frontend
+      displayName: 'Build & Push Docker Hub Frontend'
       inputs:
         command: buildAndPush
         repository: $(frontendImage)
@@ -39,3 +40,30 @@ stages:
         tags: |
           $(Build.BuildId)
           latest
+
+- stage: DeployToKind
+  displayName: 'Pull Images and Deploy to Kind'
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+  - job: DeployJob
+    displayName: 'Deploy to Local Kind'
+    pool:
+      name: 'Default' # Runs on your local Windows self-hosted agent
+    steps:
+    - checkout: self
+
+    - task: PowerShell@2
+      displayName: 'Deploy Manifests with kubectl'
+      inputs:
+        targetType: 'inline'
+        script: |
+          kubectl config use-context kind-kind
+          kubectl apply -f k8s/00-namespace.yaml
+          kubectl apply -f k8s/database/
+          kubectl apply -f k8s/backend/
+          kubectl apply -f k8s/frontend/
+          kubectl set image deployment/backend backend=$(backendImage):$(Build.BuildId) -n $(namespace)
+          kubectl set image deployment/frontend frontend=$(frontendImage):$(Build.BuildId) -n $(namespace)
+          kubectl rollout status deployment/backend -n $(namespace)
+          kubectl rollout status deployment/frontend -n $(namespace)
